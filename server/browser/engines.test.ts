@@ -459,7 +459,7 @@ describe("where a bot's browser shows: a desktop pane, a private display, or pic
   it("allocates two concurrent macOS visible slots, closes only the cancelled bot, and stops both on takeover", async () => {
     const dataDir = mkdtempSync(join(tmpdir(), "omb-chrome-mac-"));
     folders.push(dataDir);
-    let macEnabled = true;
+
     const engine = new ChromeEngine({
       dataDir,
       host: "desktop",
@@ -467,9 +467,10 @@ describe("where a bot's browser shows: a desktop pane, a private display, or pic
       egressPort: async () => 0,
       idleMs: () => 180_000,
       egressNotice: () => null,
-      macWindows: () => ({ enabled: macEnabled, displayId: "primary", slots: 2 }),
+      macWindows: () => ({ enabled: true, displayId: "primary", slots: 2 }),
     });
     engines.push(engine);
+    const closeKey = vi.spyOn(engine.service, "closeKey").mockResolvedValue(undefined);
 
     const slotA = await engine.macWindows.acquire("bot:a", 2);
     const slotB = await engine.macWindows.acquire("bot:b", 2);
@@ -483,9 +484,7 @@ describe("where a bot's browser shows: a desktop pane, a private display, or pic
     const slotA2 = await engine.macWindows.acquire("bot:a", 2);
     expect(slotA2?.slotIndex).toBe(0);
     await engine.stopVisibleLanes();
+    expect(closeKey.mock.calls.map(([key]) => key).sort()).toEqual(["bot:a", "bot:b"]);
     expect(engine.macWindows.activeKeys()).toEqual([]);
-
-    macEnabled = false;
-    expect(macEnabled).toBe(false);
   });
 });

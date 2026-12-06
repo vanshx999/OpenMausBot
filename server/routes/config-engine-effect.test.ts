@@ -60,6 +60,7 @@ describe("saving config and the engines' status", () => {
 
   function routes() {
     const localDeadlines: number[] = [], vpsDeadlines: number[] = [], switchedBots: string[] = [];
+    const laneStops: number[] = [], engineSwitches: number[] = [];
     let forgotten = 0, broadcasts = 0;
     const busy = () => ({ get: () => false, set: () => {} });
     const deps = {
@@ -72,7 +73,8 @@ describe("saving config and the engines' status", () => {
       browserRuntime: { heldBy: () => undefined },
       usedBrowserSessions: new Map(),
       closeBrowser: async () => true,
-      browserEngineSwitched: () => {},
+      browserEngineSwitched: () => { engineSwitches.push(1); },
+      stopVisibleBrowserLanes: () => { laneStops.push(1); },
       decider: { testKey: async () => ({ ok: true }) },
       sharedComputers: { close: () => {} },
       sharedComputerControl: { close: () => {} },
@@ -117,7 +119,7 @@ describe("saving config and the engines' status", () => {
       } as unknown as Parameters<typeof route>[0]);
       return replies;
     };
-    return { save, localDeadlines, vpsDeadlines, switchedBots, forgotten: () => forgotten, broadcasts: () => broadcasts, cfg: deps.cfg };
+    return { save, localDeadlines, vpsDeadlines, switchedBots, laneStops, engineSwitches, forgotten: () => forgotten, broadcasts: () => broadcasts, cfg: deps.cfg };
   }
 
   it("re-arms only timers belonging to the changed idle setting", async () => {
@@ -136,6 +138,15 @@ describe("saving config and the engines' status", () => {
     expect(switchedBots).toEqual(["uses-default"]);
     expect(await save({ vps: { sshAlias: "alpha-vps" } })).toEqual([200]);
     expect(switchedBots).toEqual(["uses-default"]);
+  });
+
+  it("stops visible lanes when macWindows is disabled, without switching the engine", async () => {
+    const { save, laneStops, engineSwitches } = routes();
+    expect(await save({ browserEngine: { macWindows: { enabled: true } } })).toEqual([200]);
+    expect(laneStops).toEqual([]);
+    expect(await save({ browserEngine: { macWindows: { enabled: false } } })).toEqual([200]);
+    expect(laneStops).toEqual([1]);
+    expect(engineSwitches).toEqual([]);
   });
 
   it("keeps every engine's status through a save of what the app shows", async () => {

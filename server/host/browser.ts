@@ -111,11 +111,10 @@ export interface BrowserHostDeps {
   audienceOf?(threadId: string): Audience;
   /** The box every Chrome of the bots' browsers runs in (a Team Cloud's), or none. */
   browserBox?(seccompFd: number, ro: readonly string[]): LauncherBox | null;
-  /** How many agent-browser browsers run at once; sized by this server's limits without it. */
-  browsersAtOnce?(): number;
-  /** A personal Cloud only: a bot's browser opens in the Cloud's browser sandbox (server/cloud-browser), the home's
-   * otherwise. `used`: the cloud computers' idle path, which times the sandbox too. */
+  /** How many agent-browser browsers run at once; sized by this server's limits without it. */ browsersAtOnce?(): number;
+  /** A personal Cloud only: a bot's browser opens in the Cloud's browser sandbox (server/cloud-browser), the home's otherwise. `used`: the cloud computers' idle path, which times the sandbox too. */
   cloudBrowser?: { used(owner: string, windowMs: number): void; folder?(botId: string): string | null };
+  /** True while the person drives the bot's own local desktop; a visible macOS lane must not open under their hands. */ desktopHeld?(botId: string): boolean;
 }
 
 /** The lent computer's connection for a browser's pages, under the rule for everything it lends: only while the last
@@ -217,7 +216,7 @@ export function createBrowserHost(deps: BrowserHostDeps) {
     idleMs,
     language: deps.language,
     cloudDisplay: () => cloudDisplayWanted(cfg, host),
-    macWindows: () => cfg.browserEngine?.macWindows,
+    macWindows: () => cfg.browserEngine?.macWindows, desktopHeld: deps.desktopHeld,
     held: (session) => !turnResources.free(`browser:${session}`),
     log: (line) => console.warn(line),
   });
@@ -991,8 +990,7 @@ export function createBrowserHost(deps: BrowserHostDeps) {
     currentBrowserSession, forgetTemporaryBrowser, myChromeAvailable, browserProfilesForStatus, lentChromeSummary, usesMyChrome, browserSessionSpec, browserIntegration,
     browserReady, currentBrowserSpec, loginInput, browserSystemPrompt, signedInSitesRefusal, closeBrowser, browserEngineSwitched,
     eraseDeletedBrowser, engineSummary, engineBrowsers, browserAudience, browserSessionsOf, signedInSitesTarget, uploadPaths,
-    eraseAudienceBrowsers, browserOwners, closeCapBrowsers, signInBackupRoutes, browserPageUrl, browserFrame,
-    stopVisibleBrowserLanes: () => chromeEngine.stopVisibleLanes(),
+    eraseAudienceBrowsers, browserOwners, closeCapBrowsers, signInBackupRoutes, browserPageUrl, browserFrame, stopVisibleBrowserLanes: () => chromeEngine.stopVisibleLanes(),
     cloudBrowserBusy: (owner: string) => cloudBrowser?.busy(owner) ?? false,
     cloudBrowserReport: () => cloudBrowser?.report() ?? null,
     /** The browser sandbox's idle sweep, run now (it runs on its own every 30 s while a session is open). */
